@@ -17,8 +17,8 @@ from common import DEFAULT_ARGS, START, TAGS
 
 @dag(dag_id="sdi_00_data_generator", start_date=START, schedule=None, catchup=False,
      default_args=DEFAULT_ARGS, tags=TAGS + ["oversampling"], max_active_runs=1,
-     params={"refresh_id": Param("R1", type="string", enum=["R0", "R1", "R2", "R3", "R4", "R5", "R6"],
-                                 description="R0 = initial historical load; R1/R2 = Phase 1 refreshes")},
+     params={"refresh_id": Param("R1", type="string", enum=["R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"],
+                                 description="R0 = initial historical load; R1/R2 = Phase 1; R3/R4 = Phase 1-BI demo; R5-R8 = Phases 2-3")},
      doc_md=__doc__)
 def sdi_00_data_generator():
 

@@ -24,7 +24,7 @@ def test_refresh_id_parsing():
 
 def test_refresh_calendar_gives_two_refreshes_per_phase():
     phases = [r["phase"] for r in cfg()["refreshes"].values()]
-    assert all(phases.count(p) == 2 for p in (1, 2, 3))
+    assert all(phases.count(p) == 2 for p in ("1", "1-BI", "2", "3"))
 
 
 def test_every_dq_rule_is_compiled_into_the_sql():

@@ -1,0 +1,2866 @@
+{
+  "uid": "bi-sdi",
+  "title": "BI · Sales & Demand Intelligence",
+  "tags": [
+    "pharma-dwh",
+    "bi",
+    "phase-1"
+  ],
+  "description": "Phase 1-BI dashboard of the SDI data mart (channel revenue & margin, warehouses, hospital forecast vs actual, fast/slow movers, refresh evidence).",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "2023-01-01T00:00:00.000Z",
+    "to": "now"
+  },
+  "fiscalYearStartMonth": 0,
+  "templating": {
+    "list": [
+      {
+        "name": "channel",
+        "label": "Channel",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "pharma-dwh"
+        },
+        "query": "SELECT DISTINCT channel_name FROM bi.v_sales ORDER BY 1",
+        "definition": "SELECT DISTINCT channel_name FROM bi.v_sales ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "category",
+        "label": "Disease area",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "pharma-dwh"
+        },
+        "query": "SELECT DISTINCT disease_category FROM bi.v_sales ORDER BY 1",
+        "definition": "SELECT DISTINCT disease_category FROM bi.v_sales ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 2,
+        "sort": 1
+      },
+      {
+        "name": "region",
+        "label": "Region",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "pharma-dwh"
+        },
+        "query": "SELECT DISTINCT warehouse_region FROM bi.v_sales WHERE warehouse_region <> 'Unknown' ORDER BY 1",
+        "definition": "SELECT DISTINCT warehouse_region FROM bi.v_sales WHERE warehouse_region <> 'Unknown' ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 3
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"border-left:6px solid #1A3A5E;background:#FFFFFF;padding:10px 18px;border-radius:4px;font-family:Inter,Arial,sans-serif;box-shadow:0 1px 2px rgba(26,58,94,.10)\"><div style=\"font-size:21px;font-weight:700;color:#1A3A5E\">Sales & Demand Intelligence · BI dashboard</div><div style=\"font-size:13px;color:#4A5A6A;margin-top:2px\">Phase 1 data mart: retail, hospital-pharmacy and e-commerce sales, hospital demand and the warehouses that serve them. Refreshed automatically by Airflow after every data refresh.</div><div style=\"font-size:12px;color:#356895;margin-top:6px;font-weight:600\">① Which channels earn the most?  ② Which warehouses carry the demand?  ③ Are hospitals getting what they need?  ④ What sells fast or slow?  ⑤ What did each refresh add?</div></div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Data as of (latest refresh)",
+      "description": "Latest sales month in the warehouse and the refresh that loaded it",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 3
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1A3A5E"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^label$/",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(max(month), 'Mon YYYY') || '  ·  ' ||\n       COALESCE((SELECT refresh_id FROM ops.refresh_log WHERE status = 'SUCCESS' ORDER BY finished_at DESC LIMIT 1), '') AS label\nFROM bi.v_sales"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "$ Net revenue",
+      "description": "Net sales after discounts for the selected period; sparkline = real monthly values",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1A3A5E"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT month AS time, sum(net_sales) AS \"Net revenue\" FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "% Gross margin",
+      "description": "Gross margin ÷ net revenue",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#C76F00",
+                "value": null
+              },
+              {
+                "color": "#FF9300",
+                "value": 20
+              },
+              {
+                "color": "#1A3A5E",
+                "value": 23
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(100 * sum(gross_margin) / NULLIF(sum(net_sales), 0), 1) AS v FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region)"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "▣ Units sold (packs)",
+      "description": "Packs sold across all channels",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#356895"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT month AS time, sum(units) AS \"Units\" FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "◎ Hospital forecast accuracy",
+      "description": "1 − Σ|forecast − consumed| ÷ Σ consumed (weighted absolute % error), hospital × medicine × month",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#C76F00",
+                "value": null
+              },
+              {
+                "color": "#FF9300",
+                "value": 70
+              },
+              {
+                "color": "#1A3A5E",
+                "value": 85
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(100 * (1 - sum(abs_forecast_error)::numeric / NULLIF(sum(consumed), 0)), 1) AS v FROM bi.v_hospital_demand WHERE $__timeFilter(month) AND disease_category IN ($category) AND hospital_region IN ($region)"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "⚠ Unfulfilled hospital demand",
+      "description": "Packs hospitals needed but did not receive",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FF9300"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT month AS time, sum(unfulfilled) AS \"Unfulfilled packs\" FROM bi.v_hospital_demand WHERE $__timeFilter(month) AND disease_category IN ($category) AND hospital_region IN ($region) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "✚ Hospital fill rate",
+      "description": "Packs received ÷ packs requested by hospitals",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#C76F00",
+                "value": null
+              },
+              {
+                "color": "#FF9300",
+                "value": 90
+              },
+              {
+                "color": "#1A3A5E",
+                "value": 95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT round(100.0 * sum(received) / NULLIF(sum(requested), 0), 1) AS v FROM bi.v_hospital_demand WHERE $__timeFilter(month) AND disease_category IN ($category) AND hospital_region IN ($region)"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "① Which channels earn the most?  ·  Channel revenue split & gross margin (Retail vs Hospital vs E-commerce)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Net revenue per month by channel",
+      "description": "Stacked monthly bars: seasonality (January peaks) and channel mix over time",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 10,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": 0,
+            "fillOpacity": 85,
+            "lineWidth": 1,
+            "gradientMode": "none",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "showPoints": "never",
+            "axisGridShow": true
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#356895"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Retail Pharmacy"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1A3A5E"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hospital Pharmacy"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5F93BE"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "E-commerce"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9300"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT month AS time, channel_name AS metric, sum(net_sales) AS value FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region) GROUP BY 1, 2 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "piechart",
+      "title": "Revenue share by channel",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 8,
+        "w": 6,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#356895"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Retail Pharmacy"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1A3A5E"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hospital Pharmacy"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5F93BE"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "E-commerce"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9300"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "pieType": "donut",
+        "displayLabels": [],
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "percent",
+            "value"
+          ]
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT channel_name, round(sum(net_sales)) AS \"Net revenue\" FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region) GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Channel scorecard",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net revenue"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Channel"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net revenue"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Margin %"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg basket $"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Discount %"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net revenue"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg basket $"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT channel_name AS \"Channel\", round(sum(net_sales)) AS \"Net revenue\",\n       round(100 * sum(gross_margin) / NULLIF(sum(net_sales), 0), 1) AS \"Margin %\",\n       round(sum(net_sales) / NULLIF(sum(txn_count), 0), 2) AS \"Avg basket $\",\n       round(100 * sum(discount) / NULLIF(sum(gross_sales), 0), 1) AS \"Discount %\"\nFROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region) GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "② Which warehouses carry the demand?  ·  Revenue served, stock cover and stock health per distribution centre",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 14,
+      "type": "bargauge",
+      "title": "Net revenue fulfilled by each warehouse",
+      "description": "Which DC ships the sales that generate revenue (light = low, navy = high)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "#C2DCEC",
+                "value": null
+              },
+              {
+                "color": "#93BCD9",
+                "value": 20
+              },
+              {
+                "color": "#5F93BE",
+                "value": 40
+              },
+              {
+                "color": "#356895",
+                "value": 60
+              },
+              {
+                "color": "#1A3A5E",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "manual",
+        "minVizHeight": 14,
+        "maxVizHeight": 22,
+        "minVizWidth": 8,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 14
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT warehouse_name, round(sum(net_sales)) AS \"Net revenue\" FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region) AND warehouse_name <> 'Unknown' GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Warehouse performance matrix",
+      "description": "Days of cover = average stock ÷ average packs shipped per day (all outbound). Orange columns = problems.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 18,
+        "w": 16,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net revenue served"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg stock (packs)"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Days of cover"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stockout lot-days %"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#FFE7C2",
+                      "value": null
+                    },
+                    {
+                      "color": "#FFD08A",
+                      "value": 20
+                    },
+                    {
+                      "color": "#FFB852",
+                      "value": 40
+                    },
+                    {
+                      "color": "#FF9300",
+                      "value": 60
+                    },
+                    {
+                      "color": "#C76F00",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Near-expiry %"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#FFE7C2",
+                      "value": null
+                    },
+                    {
+                      "color": "#FFD08A",
+                      "value": 20
+                    },
+                    {
+                      "color": "#FFB852",
+                      "value": 40
+                    },
+                    {
+                      "color": "#FF9300",
+                      "value": 60
+                    },
+                    {
+                      "color": "#C76F00",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Capacity used %"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Warehouse"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Region"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net revenue served"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH s AS (SELECT warehouse_name, sum(net_sales) AS rev, sum(units) AS units,\n                  count(DISTINCT month) AS months FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region) GROUP BY 1),\n     k AS (SELECT warehouse_name, max(warehouse_region) AS region, max(total_capacity_packs) AS cap,\n                  sum(avg_daily_stock) / NULLIF(count(DISTINCT month), 0) AS avg_stock,\n                  sum(shipped_qty) / NULLIF(count(DISTINCT month) * 30.4, 0) AS shipped_per_day,\n                  100.0 * sum(stockout_lot_days) / NULLIF(sum(snapshot_rows), 0) AS stockout_pct,\n                  100.0 * sum(near_expiry_lot_days) / NULLIF(sum(snapshot_rows), 0) AS near_exp_pct\n           FROM bi.v_warehouse_stock WHERE $__timeFilter(month) AND disease_category IN ($category) AND warehouse_region IN ($region) GROUP BY 1)\nSELECT k.warehouse_name AS \"Warehouse\", k.region AS \"Region\", round(s.rev) AS \"Net revenue served\",\n       s.units AS \"Units sold\", round(k.avg_stock) AS \"Avg stock (packs)\",\n       round(k.avg_stock / NULLIF(k.shipped_per_day, 0)) AS \"Days of cover\",\n       round(100 * k.avg_stock / NULLIF(k.cap, 0), 1) AS \"Capacity used %\",\n       round(k.stockout_pct, 2) AS \"Stockout lot-days %\", round(k.near_exp_pct, 1) AS \"Near-expiry %\"\nFROM k LEFT JOIN s USING (warehouse_name) ORDER BY 3 DESC NULLS LAST"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "row",
+      "title": "③ Are hospitals getting what they need?  ·  Forecast vs actual consumption & unfulfilled demand",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Hospital forecast vs actual consumption (packs / month)",
+      "description": "Dashed = forecast. The gap between the lines is forecast error; orange = demand not met",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "gradientMode": "opacity",
+            "lineInterpolation": "linear",
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": false
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#356895"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Forecast"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5F93BE"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    8,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Actual consumption"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1A3A5E"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unfulfilled"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9300"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT month AS time, sum(forecast) AS \"Forecast\", sum(consumed) AS \"Actual consumption\",\n       sum(unfulfilled) AS \"Unfulfilled\" FROM bi.v_hospital_demand WHERE $__timeFilter(month) AND disease_category IN ($category) AND hospital_region IN ($region) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "bargauge",
+      "title": "Forecast ÷ actual ratio by disease area",
+      "description": "1.00 = perfect. Navy = within ±5%; orange = over- or under-forecast",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 6,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#FF9300",
+                "value": null
+              },
+              {
+                "color": "#1A3A5E",
+                "value": 0.95
+              },
+              {
+                "color": "#FF9300",
+                "value": 1.05
+              }
+            ]
+          },
+          "decimals": 2,
+          "max": 1.5
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "top",
+        "sizing": "manual",
+        "minVizHeight": 28,
+        "maxVizHeight": 36,
+        "minVizWidth": 8,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 12
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT disease_category, round(sum(forecast)::numeric / NULLIF(sum(consumed), 0), 3) AS \"Forecast ÷ actual\"\nFROM bi.v_hospital_demand WHERE $__timeFilter(month) AND disease_category IN ($category) AND hospital_region IN ($region) GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "bargauge",
+      "title": "Unfulfilled demand by disease area (packs)",
+      "description": "Where patients are most often left short",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 28,
+        "w": 6,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "#FFE7C2",
+                "value": null
+              },
+              {
+                "color": "#FFD08A",
+                "value": 20
+              },
+              {
+                "color": "#FFB852",
+                "value": 40
+              },
+              {
+                "color": "#FF9300",
+                "value": 60
+              },
+              {
+                "color": "#C76F00",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "top",
+        "sizing": "manual",
+        "minVizHeight": 28,
+        "maxVizHeight": 36,
+        "minVizWidth": 8,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 12
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT disease_category, sum(unfulfilled) AS \"Unfulfilled packs\" FROM bi.v_hospital_demand WHERE $__timeFilter(month) AND disease_category IN ($category) AND hospital_region IN ($region) GROUP BY 1 ORDER BY 2 DESC"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "Hospital scorecard",
+      "description": "Sorted by unfulfilled demand: the hospitals at the top need attention first",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Consumed"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fill rate %"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unfulfilled packs"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#FFE7C2",
+                      "value": null
+                    },
+                    {
+                      "color": "#FFD08A",
+                      "value": 20
+                    },
+                    {
+                      "color": "#FFB852",
+                      "value": 40
+                    },
+                    {
+                      "color": "#FF9300",
+                      "value": 60
+                    },
+                    {
+                      "color": "#C76F00",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unfulfilled %"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#FFE7C2",
+                      "value": null
+                    },
+                    {
+                      "color": "#FFD08A",
+                      "value": 20
+                    },
+                    {
+                      "color": "#FFB852",
+                      "value": 40
+                    },
+                    {
+                      "color": "#FF9300",
+                      "value": 60
+                    },
+                    {
+                      "color": "#C76F00",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stockout days"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#FFE7C2",
+                      "value": null
+                    },
+                    {
+                      "color": "#FFD08A",
+                      "value": 20
+                    },
+                    {
+                      "color": "#FFB852",
+                      "value": 40
+                    },
+                    {
+                      "color": "#FF9300",
+                      "value": 60
+                    },
+                    {
+                      "color": "#C76F00",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Forecast"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hospital"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Region"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT hospital AS \"Hospital\", max(hospital_type) AS \"Type\", max(hospital_region) AS \"Region\",\n       sum(forecast) AS \"Forecast\", sum(consumed) AS \"Consumed\",\n       round(sum(forecast)::numeric / NULLIF(sum(consumed), 0), 2) AS \"Forecast ÷ actual\",\n       sum(unfulfilled) AS \"Unfulfilled packs\", round(100.0 * sum(unfulfilled) / NULLIF(sum(requested), 0), 1) AS \"Unfulfilled %\",\n       round(100.0 * sum(received) / NULLIF(sum(requested), 0), 1) AS \"Fill rate %\",\n       sum(stockout_days) AS \"Stockout days\"\nFROM bi.v_hospital_demand WHERE $__timeFilter(month) AND disease_category IN ($category) AND hospital_region IN ($region) GROUP BY 1 ORDER BY \"Unfulfilled packs\" DESC"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "row",
+      "title": "④ What sells fast and what doesn't?  ·  Top 10 fast-moving vs slow-moving medicines by therapeutic class",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 22,
+      "type": "bargauge",
+      "title": "Top 10 fast movers (packs sold)",
+      "description": "Highest unit velocity: keep these always in stock",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 8,
+        "h": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "#C2DCEC",
+                "value": null
+              },
+              {
+                "color": "#93BCD9",
+                "value": 20
+              },
+              {
+                "color": "#5F93BE",
+                "value": 40
+              },
+              {
+                "color": "#356895",
+                "value": 60
+              },
+              {
+                "color": "#1A3A5E",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "top",
+        "sizing": "manual",
+        "minVizHeight": 28,
+        "maxVizHeight": 36,
+        "minVizWidth": 8,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 12
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT brand_name || '  ·  ' || therapeutic_class AS medicine, sum(units) AS \"Packs\" FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region)\nGROUP BY 1 ORDER BY 2 DESC LIMIT 10"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "bargauge",
+      "title": "Bottom 10 slow movers (packs sold)",
+      "description": "Lowest velocity: candidates for smaller orders (overstock / expiry risk). Darker orange = slower",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 47,
+        "w": 8,
+        "h": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "percentage",
+            "steps": [
+              {
+                "color": "#C76F00",
+                "value": null
+              },
+              {
+                "color": "#FF9300",
+                "value": 20
+              },
+              {
+                "color": "#FFB852",
+                "value": 40
+              },
+              {
+                "color": "#FFD08A",
+                "value": 60
+              },
+              {
+                "color": "#FFE7C2",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "namePlacement": "top",
+        "sizing": "manual",
+        "minVizHeight": 28,
+        "maxVizHeight": 36,
+        "minVizWidth": 8,
+        "text": {
+          "titleSize": 11,
+          "valueSize": 12
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT brand_name || '  ·  ' || therapeutic_class AS medicine, sum(units) AS \"Packs\" FROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region)\nGROUP BY 1 HAVING sum(units) > 0 ORDER BY 2 ASC LIMIT 10"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "table",
+      "title": "Packs sold: disease area × channel",
+      "description": "Heat map: darker = more packs",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 47,
+        "w": 8,
+        "h": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Retail"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hospital"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "E-com"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Disease area"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Retail"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hospital"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "E-com"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT disease_category AS \"Disease area\",\n       sum(units) FILTER (WHERE channel_name = 'Retail Pharmacy') AS \"Retail\",\n       sum(units) FILTER (WHERE channel_name = 'Hospital Pharmacy') AS \"Hospital\",\n       sum(units) FILTER (WHERE channel_name = 'E-commerce') AS \"E-com\"\nFROM bi.v_sales WHERE $__timeFilter(month) AND channel_name IN ($channel) AND disease_category IN ($category) AND warehouse_region IN ($region) GROUP BY 1 ORDER BY 2 DESC NULLS LAST"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "row",
+      "title": "⑤ What did each refresh add?  ·  Proof that the data mart and this dashboard refresh automatically",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 26,
+      "type": "barchart",
+      "title": "Net revenue added by each refresh",
+      "description": "R0 (2023-2025 history) is excluded so the monthly refreshes stay readable",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 60,
+        "w": 11,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#356895"
+          },
+          "custom": {
+            "fillOpacity": 88,
+            "gradientMode": "none",
+            "lineWidth": 0,
+            "axisGridShow": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net revenue added"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1A3A5E"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "vertical",
+        "showValue": "auto",
+        "stacking": "none",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "xTickLabelRotation": 0,
+        "barRadius": 0.05,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "refresh"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT refresh_id || ' · ' || data_period AS refresh, round(net_sales) AS \"Net revenue added\"\nFROM bi.v_refresh_contribution WHERE refresh_id <> 'R0' ORDER BY refresh_id"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "table",
+      "title": "Refresh log (BI view)",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "pharma-dwh"
+      },
+      "gridPos": {
+        "x": 11,
+        "y": 60,
+        "w": 13,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sales transactions"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient",
+                  "valueDisplayMode": "text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "percentage",
+                  "steps": [
+                    {
+                      "color": "#C2DCEC",
+                      "value": null
+                    },
+                    {
+                      "color": "#93BCD9",
+                      "value": 20
+                    },
+                    {
+                      "color": "#5F93BE",
+                      "value": 40
+                    },
+                    {
+                      "color": "#356895",
+                      "value": 60
+                    },
+                    {
+                      "color": "#1A3A5E",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Refresh"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Data period"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net revenue"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "pharma-dwh"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT refresh_id AS \"Refresh\", data_period AS \"Data period\", sales_txns AS \"Sales transactions\",\n       units AS \"Packs\", round(net_sales) AS \"Net revenue\", to_char(finished_at, 'DD Mon HH24:MI') AS \"Completed\"\nFROM bi.v_refresh_contribution ORDER BY refresh_id"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "title": "Reset filters",
+      "type": "link",
+      "url": "/d/bi-sdi",
+      "icon": "sync",
+      "targetBlank": false,
+      "keepTime": false,
+      "includeVars": false,
+      "tooltip": "Clear all filters and show 2023 to today"
+    },
+    {
+      "title": "Data-engineering dashboards",
+      "type": "dashboards",
+      "tags": [
+        "data-engineering"
+      ],
+      "asDropdown": true,
+      "keepTime": false,
+      "includeVars": false
+    }
+  ]
+}

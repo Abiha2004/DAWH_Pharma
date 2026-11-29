@@ -16,6 +16,14 @@ up to the **analytical query layer**:
 | All code | `dags/`, `src/`, `sql/`, `grafana/`, `docker-compose.yml` |
 | Group members | [`MEMBERS.md`](MEMBERS.md) |
 
+| Deliverable (Phase 1-BI) | Where |
+|---|---|
+| BI report (max 5 pages) | [`docs/Phase.1.BI.Report.pdf`](docs/Phase.1.BI.Report.pdf) (editable: `.docx`) |
+| BI Excel workbook | [`docs/SDI.Excel.BI.xlsx`](docs/SDI.Excel.BI.xlsx) |
+| BI dashboard (Grafana) | **BI · Sales & Demand Intelligence** — `grafana/dashboards/10_bi_sales_demand.json`, built by `scripts/build_bi_dashboard.py` |
+| BI semantic layer | [`sql/bi/50_bi_semantic_layer.sql`](sql/bi/50_bi_semantic_layer.sql) (refreshed by `sdi_05_query_layer`) |
+| BI demo video (2 refreshes: R3, R4) | **<paste BI video link>** |
+
 ![Architecture](docs/img/architecture_hand_drawn.jpg)
 
 ## Architecture at a glance
@@ -28,6 +36,7 @@ up to the **analytical query layer**:
 | Storage & staging | PostgreSQL medallion: `raw` (bronze) → `staging` (silver/ODS) + `quarantine`; `sdi_03_silver_validation` with 37 DQ rules and a quality gate | `ops.storage_snapshot`, `ops.dq_results` → **3 · Storage & Staging** |
 | Transformation & dimensional modeling | `sdi_04_gold_transform` — SCD2 Medicine & Organization, junk + role-playing dims, 3 facts, incremental by watermark | `ops.transform_log` |
 | Analytical query layer & optimization | `sdi_05_query_layer` — 13 dimensional queries, 6 materialized views, year partitions, BRIN/B-tree indexes, benchmark baseline vs optimized | `ops.query_log`, `pg_stat_statements` → **4 · Query Layer** |
+| Business intelligence (Phase 1-BI) | `bi` schema views on the materialized views; Grafana **BI · Sales & Demand Intelligence** (channels, warehouses, hospital forecast vs actual, fast/slow movers, refresh evidence); refresh R3 + R4 live | `bi.v_refresh_contribution` → **BI dashboard ⑤** |
 
 The layers are chained with **Airflow Datasets** (`BRONZE → SILVER → GOLD`), so each layer runs
 automatically as soon as the layer below publishes new data.

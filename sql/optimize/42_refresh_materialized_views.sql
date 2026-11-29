@@ -6,3 +6,4 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mart.mv_sales_month_org;
 REFRESH MATERIALIZED VIEW CONCURRENTLY mart.mv_demand_month_hospital;
 REFRESH MATERIALIZED VIEW CONCURRENTLY mart.mv_sales_vs_demand;
 REFRESH MATERIALIZED VIEW CONCURRENTLY mart.mv_inventory_month_wh_med;
+REFRESH MATERIALIZED VIEW CONCURRENTLY mart.mv_refresh_contribution;   -- BI refresh evidence

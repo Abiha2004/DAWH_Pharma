@@ -26,6 +26,7 @@ def apply_optimizations() -> None:
     """Indexes + materialized views (idempotent), then refresh MVs concurrently."""
     db.execute_file("optimize/40_indexes.sql")
     db.execute_file("optimize/41_materialized_views.sql")
+    db.execute_file("bi/50_bi_semantic_layer.sql")
     refresh_materialized_views()
 
 

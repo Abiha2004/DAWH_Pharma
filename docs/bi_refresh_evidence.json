@@ -1,0 +1,38 @@
+[
+ {
+  "data_as_of": "Feb 2026",
+  "net_revenue": "7313542",
+  "margin_pct": "23.39",
+  "units": "725593",
+  "txns": "610039",
+  "forecast_acc": "94.12",
+  "unfulfilled": "2715",
+  "fill_rate": "92.68",
+  "months": "38",
+  "label": "after_R2"
+ },
+ {
+  "data_as_of": "Mar 2026",
+  "net_revenue": "7407905",
+  "margin_pct": "23.39",
+  "units": "736314",
+  "txns": "619051",
+  "forecast_acc": "94.13",
+  "unfulfilled": "2776",
+  "fill_rate": "92.68",
+  "months": "39",
+  "label": "after_R3"
+ },
+ {
+  "data_as_of": "Apr 2026",
+  "net_revenue": "7491023",
+  "margin_pct": "23.39",
+  "units": "745467",
+  "txns": "626721",
+  "forecast_acc": "94.15",
+  "unfulfilled": "2787",
+  "fill_rate": "92.69",
+  "months": "40",
+  "label": "after_R4"
+ }
+]

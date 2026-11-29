@@ -28,6 +28,7 @@ def sdi_05_query_layer():
         from src.common import db
         db.execute_file("optimize/40_indexes.sql")
         db.execute_file("optimize/41_materialized_views.sql")
+        db.execute_file("bi/50_bi_semantic_layer.sql")   # BI semantic layer (Phase 1-BI)
 
     @task
     def refresh_materialized_views() -> float:

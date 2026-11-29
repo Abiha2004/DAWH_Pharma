@@ -23,14 +23,17 @@ sources:
   iot:            {file: 07_iot_streaming_data,          table: raw.iot_readings,           pk: [SensorReadingID]}
 
 # Oversampling / refresh windows. Each refresh synthesises one new calendar month
-# for all 7 sources. Phase 1 uses R1 + R2; later phases continue the calendar.
+# for all 7 sources. Phase 1 (query layer) uses R1 + R2, Phase 1-BI demonstrates
+# two live refreshes of the BI dashboard with R3 + R4; later phases continue.
 refreshes:
-  R1: {month: "2026-01", phase: 1}
-  R2: {month: "2026-02", phase: 1}
-  R3: {month: "2026-03", phase: 2}
-  R4: {month: "2026-04", phase: 2}
-  R5: {month: "2026-05", phase: 3}
-  R6: {month: "2026-06", phase: 3}
+  R1: {month: "2026-01", phase: "1"}
+  R2: {month: "2026-02", phase: "1"}
+  R3: {month: "2026-03", phase: "1-BI"}
+  R4: {month: "2026-04", phase: "1-BI"}
+  R5: {month: "2026-05", phase: "2"}
+  R6: {month: "2026-06", phase: "2"}
+  R7: {month: "2026-07", phase: "3"}
+  R8: {month: "2026-08", phase: "3"}
 
 generator:
   random_seed: 42
