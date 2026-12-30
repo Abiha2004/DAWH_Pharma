@@ -1,0 +1,15 @@
+# source data is ~330 MB - never commit it (GitHub rejects files > 100 MB)
+data/source/*.csv
+data/landing/
+data/archive/
+data/rejected/
+data/stream/
+data/generator_manifest.jsonl
+!data/**/.gitkeep
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+~$*.xlsx
+~$*.docx
